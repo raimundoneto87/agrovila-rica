@@ -1,4 +1,7 @@
-from flask import Flask, render_template, request, redirect, session, url_for, jsonify
+import csv
+import io
+from datetime import date, timedelta
+from flask import Flask, render_template, request, redirect, session, url_for, jsonify, Response
 from werkzeug.security import check_password_hash
 from database import conectar, inicializar_banco
 
@@ -10,6 +13,8 @@ inicializar_banco()
 @app.route("/")
 def inicio():
     if "usuario_id" in session:
+        if session.get("usuario_perfil") == "secretario":
+            return redirect(url_for("dashboard"))
         return redirect(url_for("produtores"))
     return redirect(url_for("login"))
 
@@ -30,11 +35,127 @@ def login():
             session["usuario_id"] = usuario["id"]
             session["usuario_nome"] = usuario["nome"]
             session["usuario_perfil"] = usuario["perfil"]
+            if usuario["perfil"] == "secretario":
+                return redirect(url_for("dashboard"))
             return redirect(url_for("produtores"))
         else:
             erro = "Usuário ou senha inválidos."
 
     return render_template("login.html", erro=erro)
+
+@app.route("/dashboard")
+def dashboard():
+    if "usuario_id" not in session:
+        return redirect(url_for("login"))
+
+    hoje = date.today()
+    mes_atual = hoje.strftime("%Y-%m")
+    limite_90_dias = (hoje - timedelta(days=90)).isoformat()
+
+    conn = conectar()
+
+    total_produtores = conn.execute(
+        "SELECT COUNT(*) AS total FROM produtores"
+    ).fetchone()["total"]
+
+    visitas_mes = conn.execute(
+        "SELECT COUNT(*) AS total FROM visitas WHERE substr(data_visita, 1, 7) = ?",
+        (mes_atual,)
+    ).fetchone()["total"]
+
+    propriedades_gps = conn.execute(
+        "SELECT COUNT(*) AS total FROM propriedades WHERE latitude IS NOT NULL AND longitude IS NOT NULL"
+    ).fetchone()["total"]
+
+    atividades_rows = conn.execute("""
+        SELECT atividade_principal, COUNT(*) AS total
+        FROM propriedades
+        GROUP BY atividade_principal
+        ORDER BY total DESC
+    """).fetchall()
+    labels_atividades = [row["atividade_principal"] for row in atividades_rows]
+    valores_atividades = [row["total"] for row in atividades_rows]
+
+    pontos_rows = conn.execute("""
+        SELECT
+            p.nome AS produtor_nome,
+            pr.nome AS propriedade_nome,
+            pr.atividade_principal,
+            pr.latitude,
+            pr.longitude
+        FROM propriedades pr
+        JOIN produtores p ON p.id = pr.produtor_id
+        WHERE pr.latitude IS NOT NULL AND pr.longitude IS NOT NULL
+    """).fetchall()
+    pontos_mapa = [dict(row) for row in pontos_rows]
+
+    alertas_90_dias = conn.execute("""
+        SELECT
+            p.nome AS produtor_nome,
+            pr.nome AS propriedade_nome,
+            pr.atividade_principal,
+            MAX(v.data_visita) AS ultima_visita
+        FROM propriedades pr
+        JOIN produtores p ON p.id = pr.produtor_id
+        LEFT JOIN visitas v ON v.propriedade_id = pr.id
+        GROUP BY pr.id
+        HAVING ultima_visita IS NULL OR ultima_visita < ?
+        ORDER BY ultima_visita ASC
+    """, (limite_90_dias,)).fetchall()
+
+    conn.close()
+
+    return render_template(
+        "dashboard.html",
+        total_produtores=total_produtores,
+        visitas_mes=visitas_mes,
+        propriedades_gps=propriedades_gps,
+        labels_atividades=labels_atividades,
+        valores_atividades=valores_atividades,
+        pontos_mapa=pontos_mapa,
+        alertas_90_dias=alertas_90_dias
+    )
+
+@app.route("/api/visitas/csv")
+def exportar_visitas_csv():
+    if "usuario_id" not in session:
+        return redirect(url_for("login"))
+
+    conn = conectar()
+    rows = conn.execute("""
+        SELECT
+            v.data_visita,
+            p.nome AS produtor_nome,
+            pr.nome AS propriedade_nome,
+            pr.atividade_principal,
+            v.tipo_visita,
+            u.nome AS tecnico_nome,
+            v.descricao
+        FROM visitas v
+        JOIN propriedades pr ON pr.id = v.propriedade_id
+        JOIN produtores p ON p.id = pr.produtor_id
+        JOIN usuarios u ON u.id = v.usuario_id
+        ORDER BY v.data_visita DESC, v.id DESC
+    """).fetchall()
+    conn.close()
+
+    saida = io.StringIO()
+    escritor = csv.writer(saida, delimiter=";")
+    escritor.writerow([
+        "Data da Visita", "Produtor", "Propriedade",
+        "Atividade", "Tipo de Visita", "Técnico", "Descrição"
+    ])
+    for r in rows:
+        escritor.writerow([
+            r["data_visita"], r["produtor_nome"], r["propriedade_nome"],
+            r["atividade_principal"], r["tipo_visita"], r["tecnico_nome"], r["descricao"]
+        ])
+
+    return Response(
+        "\ufeff" + saida.getvalue(),
+        mimetype="text/csv; charset=utf-8",
+        headers={"Content-Disposition": "attachment; filename=relatorio_visitas_agrovila.csv"}
+    )
 
 @app.route("/produtores", methods=["GET", "POST"])
 def produtores():

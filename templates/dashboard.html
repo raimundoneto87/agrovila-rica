@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgroVila Rica — Painel do Secretário</title>
+
+    <!-- Bibliotecas do Mapa (Leaflet) e do Gráfico (Chart.js) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f3;
+            margin: 0;
+            color: #222;
+        }
+        .topbar {
+            background-color: #163a2e;
+            color: white;
+            padding: 14px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .topbar a {
+            color: #d6e2dd;
+            text-decoration: none;
+            font-size: 14px;
+            margin-left: 14px;
+        }
+        .container {
+            max-width: 980px;
+            margin: 20px auto;
+            padding: 0 16px;
+        }
+        .cabecalho-painel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .cabecalho-painel h1 {
+            margin: 0;
+            font-size: 22px;
+            color: #163a2e;
+        }
+        .btn-csv {
+            background-color: #163a2e;
+            color: white;
+            text-decoration: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .btn-csv:hover {
+            background-color: #1f4f3f;
+        }
+        .kpis {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+        .kpi-card {
+            background: white;
+            border-radius: 10px;
+            padding: 18px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            border-left: 5px solid #163a2e;
+        }
+        .kpi-card.alerta {
+            border-left-color: #b45309;
+        }
+        .kpi-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            color: #666;
+            font-weight: bold;
+        }
+        .kpi-valor {
+            font-size: 32px;
+            font-weight: bold;
+            color: #163a2e;
+            margin-top: 6px;
+        }
+        .kpi-card.alerta .kpi-valor {
+            color: #b45309;
+        }
+        .grade {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+        h2 {
+            margin-top: 0;
+            color: #163a2e;
+            font-size: 17px;
+        }
+        #mapa {
+            height: 300px;
+            border-radius: 8px;
+        }
+        .item-alerta {
+            border-bottom: 1px solid #eee;
+            padding: 10px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .item-alerta:last-child {
+            border-bottom: none;
+        }
+        .badge-alerta {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .meta {
+            font-size: 13px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <strong>AgroVila Rica</strong>
+        <div>
+            <a href="/dashboard"><strong>Painel</strong></a>
+            <a href="/produtores">Produtores</a>
+            <a href="/visitas">Visitas</a>
+            <a href="/logout">Sair</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="cabecalho-painel">
+            <h1>Painel de Gestão ATER</h1>
+            <a href="/api/visitas/csv" class="btn-csv">Exportar visitas (CSV)</a>
+        </div>
+
+        <!-- 4 indicadores principais -->
+        <div class="kpis">
+            <div class="kpi-card">
+                <div class="kpi-label">Produtores cadastrados</div>
+                <div class="kpi-valor">{{ total_produtores }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Visitas no mês</div>
+                <div class="kpi-valor">{{ visitas_mes }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Propriedades com GPS</div>
+                <div class="kpi-valor">{{ propriedades_gps }}</div>
+            </div>
+            <div class="kpi-card alerta">
+                <div class="kpi-label">Sem visita há +90 dias</div>
+                <div class="kpi-valor">{{ alertas_90_dias|length }}</div>
+            </div>
+        </div>
+
+        <!-- Gráfico e Mapa -->
+        <div class="grade">
+            <div class="card" style="margin-bottom:0;">
+                <h2>Propriedades por atividade</h2>
+                <canvas id="graficoAtividades"></canvas>
+            </div>
+
+            <div class="card" style="margin-bottom:0;">
+                <h2>Mapa das propriedades (GPS)</h2>
+                <div id="mapa"></div>
+            </div>
+        </div>
+
+        <!-- Lista de propriedades em alerta (+90 dias sem visita) -->
+        <div class="card">
+            <h2>Propriedades prioritárias (sem visita há +90 dias)</h2>
+            {% if alertas_90_dias %}
+                {% for item in alertas_90_dias %}
+                    <div class="item-alerta">
+                        <div>
+                            <strong>{{ item['produtor_nome'] }}</strong> — {{ item['propriedade_nome'] }}
+                            <div class="meta">Atividade: {{ item['atividade_principal'] }}</div>
+                        </div>
+                        <span class="badge-alerta">
+                            {% if item['ultima_visita'] %}
+                                Última visita: {{ item['ultima_visita'] }}
+                            {% else %}
+                                Nunca visitada
+                            {% endif %}
+                        </span>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="meta">Todas as propriedades receberam visita nos últimos 90 dias!</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        // Dados vindos do Flask
+        const labelsAtividades = {{ labels_atividades | tojson }};
+        const valoresAtividades = {{ valores_atividades | tojson }};
+        const pontosMapa = {{ pontos_mapa | tojson }};
+
+        // Renderiza o gráfico de barras
+        const ctx = document.getElementById("graficoAtividades").getContext("2d");
+        new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: labelsAtividades,
+                datasets: [{
+                    label: "Propriedades",
+                    data: valoresAtividades,
+                    backgroundColor: "#163a2e",
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { stepSize: 1 }
+                    }
+                }
+            }
+        });
+
+        // Renderiza o mapa (centro padrão em Vila Rica - MT)
+        const mapa = L.map("mapa").setView([-10.0135, -51.1189], 10);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "&copy; OpenStreetMap"
+        }).addTo(mapa);
+
+        if (pontosMapa.length > 0) {
+            const marcadores = [];
+            pontosMapa.forEach(p => {
+                const marcador = L.marker([p.latitude, p.longitude])
+                    .addTo(mapa)
+                    .bindPopup(`<strong>${p.produtor_nome}</strong><br>${p.propriedade_nome}<br>${p.atividade_principal}`);
+                marcadores.push(marcador);
+            });
+            const grupo = L.featureGroup(marcadores);
+            mapa.fitBounds(grupo.getBounds().pad(0.25));
+        }
+    </script>
+</body>
+</html>
