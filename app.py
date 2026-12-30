@@ -5,19 +5,13 @@ from database import conectar, inicializar_banco
 app = Flask(__name__)
 app.secret_key = "chave-local-de-teste-agrovila"  # Em produção, ficará em variável protegida
 
-# Garante que o banco e os usuários de teste existam ao iniciar
+# Garante que o banco e as tabelas existam ao iniciar
 inicializar_banco()
 
 @app.route("/")
 def inicio():
     if "usuario_id" in session:
-        return f"""
-            <div style="font-family: Arial; padding: 30px;">
-                <h1>Bem-vindo(a), {session['usuario_nome']}!</h1>
-                <p>Perfil: <strong>{session['usuario_perfil']}</strong></p>
-                <a href="/logout">Sair</a>
-            </div>
-        """
+        return redirect(url_for("produtores"))
     return redirect(url_for("login"))
 
 @app.route("/login", methods=["GET", "POST"])
@@ -37,11 +31,72 @@ def login():
             session["usuario_id"] = usuario["id"]
             session["usuario_nome"] = usuario["nome"]
             session["usuario_perfil"] = usuario["perfil"]
-            return redirect(url_for("inicio"))
+            return redirect(url_for("produtores"))
         else:
             erro = "Usuário ou senha inválidos."
 
     return render_template("login.html", erro=erro)
+
+@app.route("/produtores", methods=["GET", "POST"])
+def produtores():
+    if "usuario_id" not in session:
+        return redirect(url_for("login"))
+
+    mensagem = None
+    erro = None
+    conn = conectar()
+
+    if request.method == "POST":
+        nome = request.form["nome"].strip()
+        cpf_dap = request.form["cpf_dap"].strip() or None
+        telefone = request.form["telefone"].strip() or None
+        propriedade = request.form["propriedade"].strip()
+        atividade = request.form["atividade"]
+        area_texto = request.form["area"].strip()
+        lat_texto = request.form["latitude"].strip()
+        lon_texto = request.form["longitude"].strip()
+
+        if not nome or not propriedade:
+            erro = "Preencha pelo menos o nome do produtor e o nome da propriedade."
+        else:
+            try:
+                area = float(area_texto) if area_texto else None
+                latitude = float(lat_texto) if lat_texto else None
+                longitude = float(lon_texto) if lon_texto else None
+
+                cursor = conn.cursor()
+                cursor.execute("""
+                    INSERT INTO produtores (nome, cpf_dap, telefone)
+                    VALUES (?, ?, ?)
+                """, (nome, cpf_dap, telefone))
+                produtor_id = cursor.lastrowid
+
+                cursor.execute("""
+                    INSERT INTO propriedades (produtor_id, nome, latitude, longitude, area_hectares, atividade_principal)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                """, (produtor_id, propriedade, latitude, longitude, area, atividade))
+
+                conn.commit()
+                mensagem = "Produtor e propriedade cadastrados com sucesso!"
+            except ValueError:
+                erro = "Verifique os valores numéricos de área, latitude e longitude."
+
+    lista = conn.execute("""
+        SELECT
+            p.nome AS produtor_nome,
+            p.cpf_dap,
+            pr.nome AS propriedade_nome,
+            pr.atividade_principal,
+            pr.area_hectares,
+            pr.latitude,
+            pr.longitude
+        FROM produtores p
+        JOIN propriedades pr ON pr.produtor_id = p.id
+        ORDER BY p.id DESC
+    """).fetchall()
+    conn.close()
+
+    return render_template("produtores.html", lista=lista, mensagem=mensagem, erro=erro)
 
 @app.route("/logout")
 def logout():

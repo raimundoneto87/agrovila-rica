@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgroVila Rica — Produtores</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f3;
+            margin: 0;
+            color: #222;
+        }
+        .topbar {
+            background-color: #163a2e;
+            color: white;
+            padding: 14px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .topbar a {
+            color: #d6e2dd;
+            text-decoration: none;
+            font-size: 14px;
+            margin-left: 14px;
+        }
+        .container {
+            max-width: 720px;
+            margin: 20px auto;
+            padding: 0 16px;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        h2 {
+            margin-top: 0;
+            color: #163a2e;
+            font-size: 18px;
+        }
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: bold;
+            color: #444;
+            margin-top: 12px;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 15px;
+        }
+        .linha {
+            display: flex;
+            gap: 10px;
+        }
+        .linha > div {
+            flex: 1;
+        }
+        .btn {
+            margin-top: 16px;
+            width: 100%;
+            padding: 12px;
+            background-color: #163a2e;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-gps {
+            margin-top: 10px;
+            width: 100%;
+            padding: 10px;
+            background-color: #e4f0e8;
+            color: #163a2e;
+            border: 1px solid #b7d2c0;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .sucesso {
+            background-color: #e6f4ea;
+            color: #1e6f3d;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+        .erro {
+            background-color: #fde8e8;
+            color: #9b1c1c;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+        .item-lista {
+            border-bottom: 1px solid #eee;
+            padding: 12px 0;
+        }
+        .item-lista:last-child {
+            border-bottom: none;
+        }
+        .tag {
+            display: inline-block;
+            background: #e4f0e8;
+            color: #163a2e;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: bold;
+        }
+        .meta {
+            font-size: 13px;
+            color: #666;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <strong>AgroVila Rica</strong>
+        <div>
+            <span>{{ session['usuario_nome'] }}</span>
+            <a href="/logout">Sair</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <h2>Novo Produtor e Propriedade</h2>
+
+            {% if mensagem %}
+                <div class="sucesso">{{ mensagem }}</div>
+            {% endif %}
+            {% if erro %}
+                <div class="erro">{{ erro }}</div>
+            {% endif %}
+
+            <form method="POST" action="/produtores">
+                <label for="nome">Nome completo do produtor *</label>
+                <input type="text" id="nome" name="nome" placeholder="Ex.: José Ferreira da Silva" required>
+
+                <div class="linha">
+                    <div>
+                        <label for="cpf_dap">CPF ou DAP</label>
+                        <input type="text" id="cpf_dap" name="cpf_dap" placeholder="Ex.: 073.000.000-14">
+                    </div>
+                    <div>
+                        <label for="telefone">Telefone</label>
+                        <input type="text" id="telefone" name="telefone" placeholder="Ex.: (66) 99999-0000">
+                    </div>
+                </div>
+
+                <label for="propriedade">Nome da propriedade *</label>
+                <input type="text" id="propriedade" name="propriedade" placeholder="Ex.: Sítio Boa Esperança — Lote 14" required>
+
+                <div class="linha">
+                    <div>
+                        <label for="atividade">Atividade principal *</label>
+                        <select id="atividade" name="atividade" required>
+                            <option value="Pecuária">Pecuária</option>
+                            <option value="Feijão">Feijão</option>
+                            <option value="Látex">Látex</option>
+                            <option value="Outro">Outro</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="area">Área (hectares)</label>
+                        <input type="number" step="0.01" id="area" name="area" placeholder="Ex.: 24">
+                    </div>
+                </div>
+
+                <button type="button" class="btn-gps" onclick="capturarGPS()">Usar GPS agora</button>
+                <div id="status-gps" class="meta"></div>
+
+                <div class="linha">
+                    <div>
+                        <label for="latitude">Latitude</label>
+                        <input type="text" id="latitude" name="latitude" placeholder="Opcional">
+                    </div>
+                    <div>
+                        <label for="longitude">Longitude</label>
+                        <input type="text" id="longitude" name="longitude" placeholder="Opcional">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn">Cadastrar produtor e propriedade</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>Produtores cadastrados ({{ lista|length }})</h2>
+
+            {% if lista %}
+                {% for item in lista %}
+                    <div class="item-lista">
+                        <strong>{{ item['produtor_nome'] }}</strong>
+                        <span class="tag">{{ item['atividade_principal'] }}</span>
+                        <div class="meta">
+                            {{ item['propriedade_nome'] }}
+                            {% if item['area_hectares'] %} • {{ item['area_hectares'] }} ha{% endif %}
+                            {% if item['cpf_dap'] %} • Doc: {{ item['cpf_dap'] }}{% endif %}
+                        </div>
+                        <div class="meta">
+                            {% if item['latitude'] and item['longitude'] %}
+                                GPS: {{ item['latitude'] }}, {{ item['longitude'] }}
+                            {% else %}
+                                Sem GPS registrado
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="meta">Nenhum produtor cadastrado ainda. Use o formulário acima para começar.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        function capturarGPS() {
+            const status = document.getElementById("status-gps");
+            if (!navigator.geolocation) {
+                status.textContent = "Seu navegador não suporta captura de GPS.";
+                return;
+            }
+            status.textContent = "Obtendo localização...";
+            navigator.geolocation.getCurrentPosition(
+                function (pos) {
+                    document.getElementById("latitude").value = pos.coords.latitude.toFixed(6);
+                    document.getElementById("longitude").value = pos.coords.longitude.toFixed(6);
+                    status.textContent = "Coordenadas capturadas com sucesso!";
+                },
+                function () {
+                    status.textContent = "Não foi possível obter o GPS (permissão negada ou sinal fraco). Você pode digitar manualmente.";
+                }
+            );
+        }
+    </script>
+</body>
+</html>
