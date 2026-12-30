@@ -1,11 +1,10 @@
-from flask import Flask, render_template, request, redirect, session, url_for
+from flask import Flask, render_template, request, redirect, session, url_for, jsonify
 from werkzeug.security import check_password_hash
 from database import conectar, inicializar_banco
 
 app = Flask(__name__)
-app.secret_key = "chave-local-de-teste-agrovila"  # Em produção, ficará em variável protegida
+app.secret_key = "chave-local-de-teste-agrovila"
 
-# Garante que o banco e as tabelas existam ao iniciar
 inicializar_banco()
 
 @app.route("/")
@@ -97,6 +96,71 @@ def produtores():
     conn.close()
 
     return render_template("produtores.html", lista=lista, mensagem=mensagem, erro=erro)
+
+@app.route("/visitas")
+def visitas():
+    if "usuario_id" not in session:
+        return redirect(url_for("login"))
+
+    conn = conectar()
+    propriedades = conn.execute("""
+        SELECT pr.id, pr.nome AS propriedade_nome, p.nome AS produtor_nome
+        FROM propriedades pr
+        JOIN produtores p ON p.id = pr.produtor_id
+        ORDER BY p.nome
+    """).fetchall()
+
+    visitas_servidor = conn.execute("""
+        SELECT
+            v.data_visita,
+            v.tipo_visita,
+            v.descricao,
+            p.nome AS produtor_nome,
+            pr.nome AS propriedade_nome,
+            u.nome AS tecnico_nome
+        FROM visitas v
+        JOIN propriedades pr ON pr.id = v.propriedade_id
+        JOIN produtores p ON p.id = pr.produtor_id
+        JOIN usuarios u ON u.id = v.usuario_id
+        ORDER BY v.id DESC
+    """).fetchall()
+    conn.close()
+
+    return render_template("visitas.html", propriedades=propriedades, visitas_servidor=visitas_servidor)
+
+@app.route("/api/visitas/sync", methods=["POST"])
+def sync_visitas():
+    if "usuario_id" not in session:
+        return jsonify({"erro": "Não autenticado"}), 401
+
+    dados = request.get_json() or {}
+    lote = dados.get("visitas", [])
+    resultados = []
+
+    conn = conectar()
+    cursor = conn.cursor()
+
+    for item in lote:
+        try:
+            cursor.execute("""
+                INSERT OR IGNORE INTO visitas
+                (uuid_local, propriedade_id, usuario_id, data_visita, tipo_visita, descricao)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (
+                item["uuid_local"],
+                item["propriedade_id"],
+                session["usuario_id"],
+                item["data_visita"],
+                item["tipo_visita"],
+                item["descricao"],
+            ))
+            resultados.append({"uuid_local": item["uuid_local"], "status": "ok"})
+        except Exception:
+            resultados.append({"uuid_local": item.get("uuid_local"), "status": "erro"})
+
+    conn.commit()
+    conn.close()
+    return jsonify({"resultados": resultados})
 
 @app.route("/logout")
 def logout():

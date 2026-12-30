@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgroVila Rica — Visitas</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f3;
+            margin: 0;
+            color: #222;
+        }
+        .topbar {
+            background-color: #163a2e;
+            color: white;
+            padding: 14px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .topbar a {
+            color: #d6e2dd;
+            text-decoration: none;
+            font-size: 14px;
+            margin-left: 14px;
+        }
+        .container {
+            max-width: 720px;
+            margin: 20px auto;
+            padding: 0 16px;
+        }
+        .status-rede {
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 16px;
+        }
+        .online {
+            background-color: #e6f4ea;
+            color: #1e6f3d;
+        }
+        .offline {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        h2 {
+            margin-top: 0;
+            color: #163a2e;
+            font-size: 18px;
+        }
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: bold;
+            color: #444;
+            margin-top: 12px;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 15px;
+            font-family: Arial, sans-serif;
+        }
+        textarea {
+            min-height: 90px;
+            resize: vertical;
+        }
+        .btn {
+            margin-top: 16px;
+            width: 100%;
+            padding: 12px;
+            background-color: #163a2e;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-sync {
+            margin-top: 10px;
+            width: 100%;
+            padding: 10px;
+            background-color: #b45309;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .aviso {
+            background-color: #e6f4ea;
+            color: #1e6f3d;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            font-size: 14px;
+            display: none;
+        }
+        .item-lista {
+            border-bottom: 1px solid #eee;
+            padding: 12px 0;
+        }
+        .item-lista:last-child {
+            border-bottom: none;
+        }
+        .tag-pendente {
+            display: inline-block;
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: bold;
+        }
+        .tag-ok {
+            display: inline-block;
+            background: #e4f0e8;
+            color: #163a2e;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: bold;
+        }
+        .meta {
+            font-size: 13px;
+            color: #666;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <strong>AgroVila Rica</strong>
+        <div>
+            <a href="/produtores">Produtores</a>
+            <a href="/visitas"><strong>Visitas</strong></a>
+            <a href="/logout">Sair</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div id="status-rede" class="status-rede online">Verificando conexão...</div>
+
+        <div class="card">
+            <h2>Registrar Visita Técnica</h2>
+            <div id="aviso" class="aviso"></div>
+
+            {% if propriedades %}
+                <form id="form-visita" onsubmit="salvarVisitaLocal(event)">
+                    <label for="propriedade_id">Produtor / Propriedade *</label>
+                    <select id="propriedade_id" required>
+                        {% for prop in propriedades %}
+                            <option value="{{ prop['id'] }}" data-label="{{ prop['produtor_nome'] }} — {{ prop['propriedade_nome'] }}">
+                                {{ prop['produtor_nome'] }} — {{ prop['propriedade_nome'] }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <label for="tipo_visita">Tipo de visita *</label>
+                    <select id="tipo_visita" required>
+                        <option value="Assistência técnica">Assistência técnica</option>
+                        <option value="Diagnóstico">Diagnóstico</option>
+                        <option value="Patrulha">Patrulha</option>
+                    </select>
+
+                    <label for="data_visita">Data da visita *</label>
+                    <input type="date" id="data_visita" required>
+
+                    <label for="descricao">O que foi orientado *</label>
+                    <textarea id="descricao" placeholder="Descreva o atendimento, orientação ou diagnóstico..." required></textarea>
+
+                    <button type="submit" class="btn">Salvar visita</button>
+                </form>
+            {% else %}
+                <p class="meta">Cadastre primeiro um produtor e propriedade na aba <a href="/produtores">Produtores</a>.</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h2>Aguardando sincronização (<span id="qtd-pendentes">0</span>)</h2>
+            <div id="lista-pendentes" class="meta">Nenhuma visita pendente no aparelho.</div>
+            <button type="button" id="btn-sync" class="btn-sync" style="display:none;" onclick="sincronizarPendentes()">
+                Sincronizar pendentes agora
+            </button>
+        </div>
+
+        <div class="card">
+            <h2>Visitas sincronizadas no servidor ({{ visitas_servidor|length }})</h2>
+            {% if visitas_servidor %}
+                {% for v in visitas_servidor %}
+                    <div class="item-lista">
+                        <strong>{{ v['produtor_nome'] }}</strong> — {{ v['propriedade_nome'] }}
+                        <span class="tag-ok">Sincronizado</span>
+                        <div class="meta">
+                            {{ v['data_visita'] }} • {{ v['tipo_visita'] }} • Técnico: {{ v['tecnico_nome'] }}
+                        </div>
+                        <div style="margin-top:6px; font-size:14px;">{{ v['descricao'] }}</div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="meta">Nenhuma visita sincronizada ainda.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        const CHAVE_STORAGE = "agrovila_visitas_pendentes";
+
+        // Define a data de hoje por padrão no formulário
+        const campoData = document.getElementById("data_visita");
+        if (campoData) {
+            campoData.value = new Date().toISOString().split("T")[0];
+        }
+
+        function gerarUUID() {
+            if (window.crypto && crypto.randomUUID) {
+                return crypto.randomUUID();
+            }
+            return "id-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+        }
+
+        function lerPendentes() {
+            return JSON.parse(localStorage.getItem(CHAVE_STORAGE) || "[]");
+        }
+
+        function gravarPendentes(lista) {
+            localStorage.setItem(CHAVE_STORAGE, JSON.stringify(lista));
+        }
+
+        function mostrarAviso(texto) {
+            const aviso = document.getElementById("aviso");
+            aviso.textContent = texto;
+            aviso.style.display = "block";
+            setTimeout(() => { aviso.style.display = "none"; }, 5000);
+        }
+
+        function atualizarStatusRede() {
+            const el = document.getElementById("status-rede");
+            if (navigator.onLine) {
+                el.className = "status-rede online";
+                el.textContent = "Online — pronto para sincronizar com o servidor";
+            } else {
+                el.className = "status-rede offline";
+                el.textContent = "Sem sinal (offline) — as visitas serão guardadas neste aparelho";
+            }
+        }
+
+        function renderizarPendentes() {
+            const lista = lerPendentes();
+            const container = document.getElementById("lista-pendentes");
+            const qtd = document.getElementById("qtd-pendentes");
+            const btn = document.getElementById("btn-sync");
+
+            qtd.textContent = lista.length;
+
+            if (lista.length === 0) {
+                container.innerHTML = "Nenhuma visita pendente no aparelho.";
+                btn.style.display = "none";
+                return;
+            }
+
+            btn.style.display = "block";
+            container.innerHTML = lista.map(v => `
+                <div class="item-lista">
+                    <strong>${v.propriedade_label}</strong>
+                    <span class="tag-pendente">Aguardando sync</span>
+                    <div class="meta">${v.data_visita} • ${v.tipo_visita}</div>
+                    <div style="margin-top:6px; font-size:14px; color:#222;">${v.descricao}</div>
+                </div>
+            `).join("");
+        }
+
+        function salvarVisitaLocal(event) {
+            event.preventDefault();
+
+            const selectProp = document.getElementById("propriedade_id");
+            const novaVisita = {
+                uuid_local: gerarUUID(),
+                propriedade_id: parseInt(selectProp.value),
+                propriedade_label: selectProp.options[selectProp.selectedIndex].dataset.label,
+                tipo_visita: document.getElementById("tipo_visita").value,
+                data_visita: document.getElementById("data_visita").value,
+                descricao: document.getElementById("descricao").value.trim()
+            };
+
+            const pendentes = lerPendentes();
+            pendentes.unshift(novaVisita);
+            gravarPendentes(pendentes);
+
+            document.getElementById("descricao").value = "";
+            renderizarPendentes();
+            mostrarAviso("Visita salva localmente no aparelho! Clique em 'Sincronizar pendentes agora' quando quiser enviar ao servidor.");
+        }
+
+        async function sincronizarPendentes() {
+            const pendentes = lerPendentes();
+            if (pendentes.length === 0) return;
+
+            const btn = document.getElementById("btn-sync");
+            btn.disabled = true;
+            btn.textContent = "Sincronizando...";
+
+            try {
+                const resposta = await fetch("/api/visitas/sync", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ visitas: pendentes })
+                });
+
+                if (!resposta.ok) {
+                    throw new Error("Erro ao enviar para o servidor.");
+                }
+
+                const dados = await resposta.json();
+                const confirmados = new Set(
+                    dados.resultados.filter(r => r.status === "ok").map(r => r.uuid_local)
+                );
+
+                const restantes = pendentes.filter(v => !confirmados.has(v.uuid_local));
+                gravarPendentes(restantes);
+                renderizarPendentes();
+
+                if (restantes.length === 0) {
+                    window.location.reload();
+                } else {
+                    mostrarAviso("Alguns itens não foram confirmados e seguem pendentes.");
+                }
+            } catch (e) {
+                mostrarAviso("Sem conexão com o servidor. As visitas continuam salvas com segurança neste aparelho.");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Sincronizar pendentes agora";
+            }
+        }
+
+        window.addEventListener("online", atualizarStatusRede);
+        window.addEventListener("offline", atualizarStatusRede);
+        atualizarStatusRede();
+        renderizarPendentes();
+    </script>
+</body>
+</html>

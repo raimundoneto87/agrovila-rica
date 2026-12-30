@@ -5,8 +5,8 @@ DB_NAME = "agrovila.db"
 
 def conectar():
     conn = sqlite3.connect(DB_NAME)
-    conn.row_factory = sqlite3.Row  # Permite acessar colunas pelo nome
-    conn.execute("PRAGMA foreign_keys = ON")  # Ativa chaves estrangeiras
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
 def inicializar_banco():
@@ -36,7 +36,7 @@ def inicializar_banco():
         )
     """)
 
-    # Fatia 2: Propriedades (ligadas a um produtor)
+    # Fatia 2: Propriedades
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS propriedades (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -51,7 +51,22 @@ def inicializar_banco():
         )
     """)
 
-    # Insere 2 usuários de teste (se ainda não existirem)
+    # Fatia 3: Visitas técnicas (com uuid_local para evitar duplicação na sincronização)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS visitas (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            uuid_local TEXT NOT NULL UNIQUE,
+            propriedade_id INTEGER NOT NULL,
+            usuario_id INTEGER NOT NULL,
+            data_visita TEXT NOT NULL,
+            tipo_visita TEXT NOT NULL,
+            descricao TEXT NOT NULL,
+            sincronizado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (propriedade_id) REFERENCES propriedades (id),
+            FOREIGN KEY (usuario_id) REFERENCES usuarios (id)
+        )
+    """)
+
     usuarios_teste = [
         ("João Silva", "joao.silva", generate_password_hash("123456"), "tecnico"),
         ("Maria Souza", "maria.souza", generate_password_hash("123456"), "secretario"),
