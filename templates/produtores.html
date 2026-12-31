@@ -1,35 +1,53 @@
 <!DOCTYPE html>
+<!-- Define o idioma principal da página como Português do Brasil -->
 <html lang="pt-BR">
 <head>
+    <!-- Garante a leitura correta de acentos e cedilha -->
     <meta charset="UTF-8">
+    <!-- Adapta o layout para telas de celular e tablet -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Título exibido na aba do navegador -->
     <title>AgroVila Rica — Produtores</title>
+
+    <!-- =====================================================================
+         ESTILOS VISUAIS (CSS)
+         Dentro de <style>, os comentários usam /* ... */
+         ===================================================================== -->
     <style>
+        /* Estilo base da página */
         body {
             font-family: Arial, sans-serif;
-            background-color: #f4f6f3;
+            background-color: #f4f6f3;    /* Cinza esverdeado claro */
             margin: 0;
             color: #222;
         }
+
+        /* Barra superior fixa com o nome do sistema e menu de navegação */
         .topbar {
-            background-color: #163a2e;
+            background-color: #163a2e;    /* Verde escuro padrão do projeto */
             color: white;
             padding: 14px 20px;
-            display: flex;
+            display: flex;                /* Alinha título à esquerda e links à direita */
             justify-content: space-between;
             align-items: center;
         }
+
+        /* Links do menu superior */
         .topbar a {
             color: #d6e2dd;
             text-decoration: none;
             font-size: 14px;
             margin-left: 14px;
         }
+
+        /* Container central que limita a largura do conteúdo em telas grandes */
         .container {
             max-width: 720px;
-            margin: 20px auto;
+            margin: 20px auto;            /* Centraliza horizontalmente */
             padding: 0 16px;
         }
+
+        /* Cartões brancos usados para o formulário e para a lista de produtores */
         .card {
             background: white;
             border-radius: 10px;
@@ -37,11 +55,14 @@
             margin-bottom: 20px;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
         }
+
         h2 {
             margin-top: 0;
             color: #163a2e;
             font-size: 18px;
         }
+
+        /* Rótulos dos campos do formulário */
         label {
             display: block;
             font-size: 12px;
@@ -51,21 +72,29 @@
             margin-bottom: 4px;
             text-transform: uppercase;
         }
+
+        /* Campos de texto e caixas de seleção */
         input, select {
             width: 100%;
             padding: 10px;
             border: 1px solid #ccc;
             border-radius: 6px;
-            box-sizing: border-box;
+            box-sizing: border-box;       /* Evita que o padding aumente a largura total */
             font-size: 15px;
         }
+
+        /* Coloca dois campos lado a lado na mesma linha */
         .linha {
             display: flex;
-            gap: 10px;
+            gap: 10px;                    /* Espaço entre os dois campos */
         }
+
+        /* Faz cada campo dentro de .linha dividir o espaço igualmente */
         .linha > div {
             flex: 1;
         }
+
+        /* Botão principal de cadastro */
         .btn {
             margin-top: 16px;
             width: 100%;
@@ -78,6 +107,8 @@
             font-weight: bold;
             cursor: pointer;
         }
+
+        /* Botão secundário para capturar localização GPS */
         .btn-gps {
             margin-top: 10px;
             width: 100%;
@@ -90,6 +121,8 @@
             font-weight: bold;
             cursor: pointer;
         }
+
+        /* Caixa verde de confirmação de cadastro */
         .sucesso {
             background-color: #e6f4ea;
             color: #1e6f3d;
@@ -98,6 +131,8 @@
             margin-bottom: 12px;
             font-size: 14px;
         }
+
+        /* Caixa vermelha de erro de validação */
         .erro {
             background-color: #fde8e8;
             color: #9b1c1c;
@@ -106,13 +141,19 @@
             margin-bottom: 12px;
             font-size: 14px;
         }
+
+        /* Cada registro exibido na lista de produtores cadastrados */
         .item-lista {
             border-bottom: 1px solid #eee;
             padding: 12px 0;
         }
+
+        /* Remove a linha divisória do último item da lista */
         .item-lista:last-child {
             border-bottom: none;
         }
+
+        /* Etiqueta (badge) da atividade principal */
         .tag {
             display: inline-block;
             background: #e4f0e8;
@@ -122,6 +163,8 @@
             border-radius: 12px;
             font-weight: bold;
         }
+
+        /* Texto secundário (área, documento, coordenadas, status do GPS) */
         .meta {
             font-size: 13px;
             color: #666;
@@ -130,21 +173,28 @@
     </style>
 </head>
 <body>
+    <!-- Barra superior de navegação entre as telas do sistema -->
     <div class="topbar">
         <strong>AgroVila Rica</strong>
         <div>
-            <!-- Barra de navegação principal -->
             <a href="/dashboard">Painel</a>
-            <span>{{ session['usuario_nome'] }}</span> 
+            <a href="/produtores"><strong>Produtores</strong></a>
             <a href="/visitas">Visitas</a>
             <a href="/logout">Sair</a>
         </div>
     </div>
 
     <div class="container">
+        <!-- =================================================================
+             CARTÃO 1: FORMULÁRIO DE CADASTRO
+             ================================================================= -->
         <div class="card">
             <h2>Novo Produtor e Propriedade</h2>
 
+            <!--
+                Blocos Jinja2 (processados pelo Flask no servidor):
+                Exibem mensagem verde de sucesso ou vermelha de erro após o POST.
+            -->
             {% if mensagem %}
                 <div class="sucesso">{{ mensagem }}</div>
             {% endif %}
@@ -152,10 +202,15 @@
                 <div class="erro">{{ erro }}</div>
             {% endif %}
 
+            <!--
+                Envia os dados para a rota @app.route("/produtores", methods=["GET", "POST"]).
+                Cada atributo name="..." corresponde exatamente à chave lida em request.form[...] no app.py.
+            -->
             <form method="POST" action="/produtores">
                 <label for="nome">Nome completo do produtor *</label>
                 <input type="text" id="nome" name="nome" placeholder="Ex.: José Ferreira da Silva" required>
 
+                <!-- Campos CPF/DAP e Telefone lado a lado -->
                 <div class="linha">
                     <div>
                         <label for="cpf_dap">CPF ou DAP</label>
@@ -170,9 +225,11 @@
                 <label for="propriedade">Nome da propriedade *</label>
                 <input type="text" id="propriedade" name="propriedade" placeholder="Ex.: Sítio Boa Esperança — Lote 14" required>
 
+                <!-- Campos Atividade e Área lado a lado -->
                 <div class="linha">
                     <div>
                         <label for="atividade">Atividade principal *</label>
+                        <!-- As opções abaixo batem com a trava CHECK da tabela 'propriedades' no database.py -->
                         <select id="atividade" name="atividade" required>
                             <option value="Pecuária">Pecuária</option>
                             <option value="Feijão">Feijão</option>
@@ -182,13 +239,20 @@
                     </div>
                     <div>
                         <label for="area">Área (hectares)</label>
+                        <!-- step="0.01" permite digitar valores decimais (ex.: 24.5) -->
                         <input type="number" step="0.01" id="area" name="area" placeholder="Ex.: 24">
                     </div>
                 </div>
 
+                <!--
+                    type="button" impede que o clique envie o formulário.
+                    Ele apenas chama a função JavaScript capturarGPS() lá no final do arquivo.
+                -->
                 <button type="button" class="btn-gps" onclick="capturarGPS()">Usar GPS agora</button>
+                <!-- Área onde o JavaScript escreve mensagens de status do GPS -->
                 <div id="status-gps" class="meta"></div>
 
+                <!-- Coordenadas preenchidas automaticamente pelo GPS ou manualmente -->
                 <div class="linha">
                     <div>
                         <label for="latitude">Latitude</label>
@@ -200,24 +264,34 @@
                     </div>
                 </div>
 
+                <!-- type="submit" dispara o envio de todos os campos acima para o servidor -->
                 <button type="submit" class="btn">Cadastrar produtor e propriedade</button>
             </form>
         </div>
 
+        <!-- =================================================================
+             CARTÃO 2: LISTAGEM DE PRODUTORES CADASTRADOS
+             ================================================================= -->
         <div class="card">
+            <!-- |length é um filtro do Jinja2 que conta quantos itens existem na lista -->
             <h2>Produtores cadastrados ({{ lista|length }})</h2>
 
             {% if lista %}
+                <!-- Percorre cada produtor/propriedade retornado pelo banco no app.py -->
                 {% for item in lista %}
                     <div class="item-lista">
                         <strong>{{ item['produtor_nome'] }}</strong>
                         <span class="tag">{{ item['atividade_principal'] }}</span>
+
                         <div class="meta">
                             {{ item['propriedade_nome'] }}
+                            <!-- Só mostra área e documento se estiverem preenchidos -->
                             {% if item['area_hectares'] %} • {{ item['area_hectares'] }} ha{% endif %}
                             {% if item['cpf_dap'] %} • Doc: {{ item['cpf_dap'] }}{% endif %}
                         </div>
+
                         <div class="meta">
+                            <!-- Só exibe as coordenadas se ambas existirem -->
                             {% if item['latitude'] and item['longitude'] %}
                                 GPS: {{ item['latitude'] }}, {{ item['longitude'] }}
                             {% else %}
@@ -232,20 +306,33 @@
         </div>
     </div>
 
+    <!-- =====================================================================
+         JAVASCRIPT (interatividade no navegador)
+         Dentro de <script>, comentários usam // (uma linha) ou /* ... */ (bloco)
+         ===================================================================== -->
     <script>
+        // Pede ao navegador a localização atual (GPS no celular ou rede no computador)
         function capturarGPS() {
             const status = document.getElementById("status-gps");
+
+            // Verifica se o navegador suporta a API de Geolocalização
             if (!navigator.geolocation) {
                 status.textContent = "Seu navegador não suporta captura de GPS.";
                 return;
             }
+
             status.textContent = "Obtendo localização...";
+
+            // Chama getCurrentPosition com duas funções de resposta: sucesso e erro
             navigator.geolocation.getCurrentPosition(
+                // Função executada se o GPS responder com sucesso
                 function (pos) {
+                    // toFixed(6) arredonda para 6 casas decimais (ótima precisão para mapa)
                     document.getElementById("latitude").value = pos.coords.latitude.toFixed(6);
                     document.getElementById("longitude").value = pos.coords.longitude.toFixed(6);
                     status.textContent = "Coordenadas capturadas com sucesso!";
                 },
+                // Função executada se o usuário negar permissão ou não houver sinal
                 function () {
                     status.textContent = "Não foi possível obter o GPS (permissão negada ou sinal fraco). Você pode digitar manualmente.";
                 }

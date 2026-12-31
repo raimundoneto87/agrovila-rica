@@ -1,107 +1,173 @@
 <!DOCTYPE html>
+<!-- Define o idioma principal da página como Português do Brasil -->
 <html lang="pt-BR">
 <head>
+    <!-- Permite acentuação e caracteres especiais (ç, ã, é, etc.) -->
     <meta charset="UTF-8">
+    <!-- Faz a tela se adaptar corretamente ao tamanho de celulares e tablets -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Título exibido na aba do navegador -->
     <title>AgroVila Rica — Login</title>
+
+    <!-- =====================================================================
+         ESTILOS VISUAIS (CSS)
+         Dentro de <style>, comentários usam /* ... */ em vez de <!-- ... -->
+         ===================================================================== -->
     <style>
+        /* Fundo geral da página e centralização vertical/horizontal do cartão */
         body {
             font-family: Arial, sans-serif;
-            background-color: #f4f6f3;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
+            background-color: #163a2e;    /* Verde escuro padrão do AgroVila Rica */
             margin: 0;
+            min-height: 100vh;            /* Ocupa 100% da altura da tela */
+            display: flex;                /* Ativa layout flexível para centralizar */
+            justify-content: center;      /* Centraliza na horizontal */
+            align-items: center;          /* Centraliza na vertical */
+            padding: 16px;
+            box-sizing: border-box;
         }
-        .card {
-            background: #ffffff;
+
+        /* Caixa branca onde ficam o título e o formulário de entrada */
+        .card-login {
+            background: white;
             width: 100%;
-            max-width: 360px;
+            max-width: 380px;             /* Limite de largura em telas grandes */
+            padding: 32px 28px;
             border-radius: 12px;
-            overflow: hidden;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+            box-sizing: border-box;
         }
-        .header {
-            background-color: #163a2e;
-            color: #ffffff;
+
+        /* Título principal do sistema */
+        h1 {
+            margin: 0 0 6px 0;
+            color: #163a2e;
+            font-size: 26px;
             text-align: center;
-            padding: 24px 16px;
         }
-        .header h1 {
-            margin: 0;
-            font-size: 22px;
-        }
-        .header p {
-            margin: 6px 0 0;
+
+        /* Subtítulo explicativo abaixo do nome do sistema */
+        .subtitulo {
+            margin: 0 0 24px 0;
+            color: #666;
             font-size: 13px;
-            color: #d6e2dd;
+            text-align: center;
         }
-        .form-area {
-            padding: 24px;
-        }
+
+        /* Rótulos acima dos campos de texto */
         label {
             display: block;
             font-size: 12px;
             font-weight: bold;
             color: #444;
-            margin-bottom: 4px;
+            margin-top: 14px;
+            margin-bottom: 6px;
             text-transform: uppercase;
         }
+
+        /* Campos de digitação (usuário e senha) */
         input {
             width: 100%;
-            padding: 10px;
-            margin-bottom: 16px;
+            padding: 12px;
             border: 1px solid #ccc;
             border-radius: 6px;
-            box-sizing: border-box;
+            box-sizing: border-box;       /* Garante que o padding não estoure a largura */
             font-size: 15px;
         }
-        button {
+
+        /* Destaque sutil na borda quando o usuário clica em um campo */
+        input:focus {
+            outline: none;
+            border-color: #163a2e;
+        }
+
+        /* Botão principal de envio do formulário */
+        .btn-entrar {
+            margin-top: 22px;
             width: 100%;
             padding: 12px;
             background-color: #163a2e;
             color: white;
             border: none;
             border-radius: 6px;
-            font-size: 16px;
+            font-size: 15px;
             font-weight: bold;
-            cursor: pointer;
+            cursor: pointer;              /* Mostra a "mãozinha" ao passar o mouse */
         }
-        button:hover {
+
+        /* Efeito ao passar o mouse sobre o botão */
+        .btn-entrar:hover {
             background-color: #1f4f3f;
         }
+
+        /* Caixa vermelha exibida quando login ou senha estão incorretos */
         .erro {
             background-color: #fde8e8;
             color: #9b1c1c;
-            padding: 10px;
+            padding: 10px 12px;
             border-radius: 6px;
-            margin-bottom: 16px;
             font-size: 14px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        /* Texto discreto no rodapé do cartão */
+        .rodape {
+            margin-top: 20px;
+            font-size: 12px;
+            color: #888;
             text-align: center;
         }
     </style>
 </head>
 <body>
-    <div class="card">
-        <div class="header">
-            <h1>AgroVila Rica</h1>
-            <p>Secretaria de Agricultura — Vila Rica / MT</p>
-        </div>
-        <div class="form-area">
-            {% if erro %}
-                <div class="erro">{{ erro }}</div>
-            {% endif %}
+    <!-- Cartão central da tela de login -->
+    <div class="card-login">
+        <h1>AgroVila Rica</h1>
+        <p class="subtitulo">Gestão de Assistência Técnica e Extensão Rural</p>
 
-            <form method="POST" action="/login">
-                <label for="login">Usuário</label>
-                <input type="text" id="login" name="login" placeholder="Ex.: joao.silva" required>
+        <!--
+            Bloco Jinja2 (processado pelo Flask no servidor antes de enviar ao navegador):
+            Só exibe esta caixa vermelha se a variável 'erro' não estiver vazia.
+        -->
+        {% if erro %}
+            <div class="erro">{{ erro }}</div>
+        {% endif %}
 
-                <label for="senha">Senha</label>
-                <input type="password" id="senha" name="senha" placeholder="Digite sua senha" required>
+        <!--
+            Formulário de autenticação:
+            - method="POST" envia os dados de forma oculta no corpo da requisição (não na URL).
+            - action="/login" aponta para a rota @app.route("/login") no app.py.
+        -->
+        <form method="POST" action="/login">
+            <!-- Campo de usuário: 'name="login"' é exatamente a chave lida em request.form["login"] -->
+            <label for="login">Usuário</label>
+            <input
+                type="text"
+                id="login"
+                name="login"
+                placeholder="Ex.: joao.silva"
+                autocomplete="username"
+                required
+            >
 
-                <button type="submit">Entrar</button>
-            </form>
+            <!-- Campo de senha: type="password" esconde os caracteres digitados -->
+            <label for="senha">Senha</label>
+            <input
+                type="password"
+                id="senha"
+                name="senha"
+                placeholder="Digite sua senha"
+                autocomplete="current-password"
+                required
+            >
+
+            <!-- type="submit" dispara o envio do formulário acima -->
+            <button type="submit" class="btn-entrar">Entrar</button>
+        </form>
+
+        <div class="rodape">
+            Secretaria de Agricultura — Vila Rica / MT
         </div>
     </div>
 </body>
