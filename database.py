@@ -45,8 +45,8 @@ def inicializar_banco():
             nome TEXT NOT NULL,                    -- Nome completo exibido na interface
             login TEXT NOT NULL UNIQUE,            -- UNIQUE impede dois usuários com o mesmo login
             senha_hash TEXT NOT NULL,              -- Nunca salvamos a senha real, apenas o hash
-            -- CHECK trava a coluna para aceitar somente os dois perfis previstos
-            perfil TEXT NOT NULL CHECK (perfil IN ('tecnico', 'secretario'))
+            -- CHECK trava a coluna para aceitar somente os três perfis previstos
+            perfil TEXT NOT NULL CHECK (perfil IN ('tecnico', 'secretario','admin'))
         )
     """)
 
@@ -112,6 +112,7 @@ def inicializar_banco():
     usuarios_teste = [
         ("João Silva", "joao.silva", generate_password_hash("123456"), "tecnico"),
         ("Maria Souza", "maria.souza", generate_password_hash("123456"), "secretario"),
+        ("Administrador", "admin", generate_password_hash("123456"), "admin"),
     ]
 
     # INSERT OR IGNORE insere o usuário apenas se o login ainda não existir no banco.

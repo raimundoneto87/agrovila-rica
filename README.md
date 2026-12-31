@@ -1,32 +1,42 @@
-# AgroVila Rica — Sistema de Gestão de ATER
+# AgroVila Rica — Sistema de Gestão ATER
 
-Sistema web desenvolvido para apoiar a gestão de **Assistência Técnica e Extensão Rural (ATER)** da Secretaria de Agricultura de Vila Rica / MT, permitindo o cadastro de produtores e propriedades com GPS, registro de visitas técnicas com suporte offline e painel de indicadores gerenciais.
+Sistema web para gestão de **Assistência Técnica e Extensão Rural (ATER)**, desenvolvido como evolução do projeto **AgroVila Rica** no Curso de Especialização em Agrocomputação.
 
----
-
-## Funcionalidades do MVP
-
-* **Fatia 1 — Autenticação e Perfis:** Login com senhas protegidas por hash (`werkzeug.security`) e controle de sessão para os perfis `tecnico` e `secretario`.
-* **Fatia 2 — Produtores e Propriedades com GPS:** Cadastro relacional de produtores e propriedades rurais, incluindo atividade principal, área em hectares e captura de coordenadas via GPS do navegador.
-* **Fatia 3 — Visitas Técnicas Offline + Sincronização:** Gravação local imediata no aparelho (`localStorage`) mesmo sem internet, com identificador único (`uuid_local`) para evitar duplicação ao sincronizar em lote com o servidor (`/api/visitas/sync`).
-* **Fatia 4 — Painel do Secretário:**
-  * 4 indicadores principais (produtores cadastrados, visitas no mês, propriedades com GPS e alertas de +90 dias sem visita);
-  * Gráfico de propriedades por atividade (Chart.js);
-  * Mapa interativo das propriedades com coordenadas GPS (Leaflet / OpenStreetMap);
-  * Exportação de relatório de visitas em CSV (`/api/visitas/csv`).
+A aplicação permite o cadastro de produtores e propriedades com coordenadas GPS, o registro **offline-first** de visitas técnicas em campo, o acompanhamento gerencial por indicadores/mapa e a gestão de usuários por perfil de acesso.
 
 ---
 
-## Estrutura de Arquivos
+## Funcionalidades
+
+- **Autenticação por perfil de acesso** (senhas protegidas com hash via `werkzeug.security`):
+  - **Técnico (`tecnico`):** cadastro de produtores/propriedades e registro/sincronização de visitas.
+  - **Secretário (`secretario`):** painel gerencial com indicadores, gráficos, mapa e exportação de relatórios.
+  - **Administrador (`admin`):** gerenciamento e cadastro de novos usuários do sistema (`/usuarios`).
+- **Cadastro de Produtores e Propriedades (`/produtores`):** relacionamento 1:N com captura de coordenadas GPS pelo navegador.
+- **Visitas Técnicas Offline-First (`/visitas`):**
+  - Salvamento local no navegador via `localStorage` quando não há conexão.
+  - Identificador único (`uuid_local`) para evitar duplicação na sincronização.
+  - Sincronização em lote pela API `POST /api/visitas/sync` (`INSERT OR IGNORE`).
+- **Painel Gerencial (`/dashboard`):**
+  - 4 KPIs (total de produtores, visitas no mês, propriedades com GPS e alertas de +90 dias sem visita).
+  - Gráfico de propriedades por atividade (**Chart.js**).
+  - Mapa interativo com pinos GPS (**Leaflet + OpenStreetMap**).
+  - Exportação de todas as visitas em **CSV** (`/api/visitas/csv`, compatível com Excel em UTF-8).
+- **Código comentado:** todos os arquivos Python e HTML possuem comentários explicativos para facilitar aprendizado, manutenção e documentação.
+
+---
+
+## Estrutura do Projeto
 
 ```text
 agrovila-rica/
-├── app.py                  # Servidor Flask, rotas e APIs
-├── database.py             # Criação do banco SQLite e carga inicial de usuários
-├── requirements.txt        # Dependências Python (Flask e gunicorn)
-├── .gitignore              # Ignora arquivos temporários e banco local (*.db)
-└── templates/
-    ├── login.html          # Tela de login
-    ├── produtores.html     # Cadastro e listagem de produtores/propriedades
-    ├── visitas.html        # Registro offline e sincronização de visitas
-    └── dashboard.html      # Painel gerencial do secretário
+├── app.py                  # Servidor Flask, rotas, APIs e regras de acesso
+├── database.py             # Conexão SQLite, criação das tabelas e carga inicial
+├── requirements.txt        # Dependências Python (Flask, gunicorn)
+├── templates/
+│   ├── login.html          # Tela de autenticação
+│   ├── produtores.html     # Cadastro e listagem de produtores/propriedades (GPS)
+│   ├── visitas.html        # Registro offline e sincronização de visitas
+│   ├── dashboard.html      # Painel gerencial (KPIs, Chart.js, Leaflet e CSV)
+│   └── usuarios.html       # Cadastro e listagem de usuários (exclusivo admin)
+└── README.md               # Documentação do projeto

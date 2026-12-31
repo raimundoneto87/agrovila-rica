@@ -199,7 +199,11 @@
             <a href="/dashboard"><strong>Painel</strong></a>
             <a href="/produtores">Produtores</a>
             <a href="/visitas">Visitas</a>
+            {% if session.get('usuario_perfil') == 'admin' %}
+                <a href="/usuarios">Usuários</a>
+            {% endif %}
             <a href="/logout">Sair</a>
+	    
         </div>
     </div>
 

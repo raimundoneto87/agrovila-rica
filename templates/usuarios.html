@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgroVila Rica — Usuários</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f3;
+            margin: 0;
+            color: #222;
+        }
+        .topbar {
+            background-color: #163a2e;
+            color: white;
+            padding: 14px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .topbar a {
+            color: #d6e2dd;
+            text-decoration: none;
+            font-size: 14px;
+            margin-left: 14px;
+        }
+        .container {
+            max-width: 720px;
+            margin: 20px auto;
+            padding: 0 16px;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        h2 {
+            margin-top: 0;
+            color: #163a2e;
+            font-size: 18px;
+        }
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: bold;
+            color: #444;
+            margin-top: 12px;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 15px;
+        }
+        .linha {
+            display: flex;
+            gap: 10px;
+        }
+        .linha > div {
+            flex: 1;
+        }
+        .btn {
+            margin-top: 16px;
+            width: 100%;
+            padding: 12px;
+            background-color: #163a2e;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .sucesso {
+            background-color: #e6f4ea;
+            color: #1e6f3d;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+        .erro {
+            background-color: #fde8e8;
+            color: #9b1c1c;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+        .item-lista {
+            border-bottom: 1px solid #eee;
+            padding: 12px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .item-lista:last-child {
+            border-bottom: none;
+        }
+        .tag {
+            display: inline-block;
+            background: #e4f0e8;
+            color: #163a2e;
+            font-size: 12px;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .tag-admin {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .meta {
+            font-size: 13px;
+            color: #666;
+            margin-top: 2px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Barra superior com acesso ao painel, cadastros e gestão de usuários -->
+    <div class="topbar">
+        <strong>AgroVila Rica</strong>
+        <div>
+            <a href="/dashboard">Painel</a>
+            <a href="/produtores">Produtores</a>
+            <a href="/visitas">Visitas</a>
+            <a href="/usuarios"><strong>Usuários</strong></a>
+            <a href="/logout">Sair</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Cartão 1: Formulário para cadastrar novo usuário -->
+        <div class="card">
+            <h2>Novo Usuário do Sistema</h2>
+
+            {% if mensagem %}
+                <div class="sucesso">{{ mensagem }}</div>
+            {% endif %}
+            {% if erro %}
+                <div class="erro">{{ erro }}</div>
+            {% endif %}
+
+            <form method="POST" action="/usuarios">
+                <label for="nome">Nome completo *</label>
+                <input type="text" id="nome" name="nome" placeholder="Ex.: Carlos Mendes" required>
+
+                <div class="linha">
+                    <div>
+                        <label for="login">Login (sem espaços) *</label>
+                        <input type="text" id="login" name="login" placeholder="Ex.: carlos.mendes" required>
+                    </div>
+                    <div>
+                        <label for="perfil">Perfil de acesso *</label>
+                        <select id="perfil" name="perfil" required>
+                            <option value="tecnico">Técnico</option>
+                            <option value="secretario">Secretário</option>
+                            <option value="admin">Administrador</option>
+                        </select>
+                    </div>
+                </div>
+
+                <label for="senha">Senha inicial *</label>
+                <input type="password" id="senha" name="senha" placeholder="Mínimo 6 caracteres" minlength="6" required>
+
+                <button type="submit" class="btn">Cadastrar usuário</button>
+            </form>
+        </div>
+
+        <!-- Cartão 2: Lista de usuários cadastrados (sem exibir senha_hash) -->
+        <div class="card">
+            <h2>Usuários cadastrados ({{ lista|length }})</h2>
+
+            {% if lista %}
+                {% for u in lista %}
+                    <div class="item-lista">
+                        <div>
+                            <strong>{{ u['nome'] }}</strong>
+                            <div class="meta">Login: {{ u['login'] }}</div>
+                        </div>
+                        <span class="tag {% if u['perfil'] == 'admin' %}tag-admin{% endif %}">
+                            {{ u['perfil'] }}
+                        </span>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="meta">Nenhum usuário encontrado.</p>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

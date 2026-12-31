@@ -3,6 +3,7 @@
 # =============================================================================
 import csv                              # Gera arquivos no formato CSV (planilha)
 import io                               # Cria um "arquivo em memória" para montar o CSV sem salvar no disco
+import sqlite3                          # Trata erros de integridade do banco (ex.: login duplicado)
 from datetime import date, timedelta    # Trabalha com datas (data de hoje e cálculo de -90 dias)
 
 from flask import (
@@ -15,7 +16,7 @@ from flask import (
     jsonify,            # Converte dicionários/listas Python em resposta JSON (para APIs)
     Response            # Permite devolver respostas customizadas (ex.: download do CSV)
 )
-from werkzeug.security import check_password_hash  # Compara a senha digitada com o hash salvo no banco
+from werkzeug.security import check_password_hash, generate_password_hash  # Compara a senha digitada com o hash salvo no banco
 
 # Funções criadas por nós no arquivo database.py
 from database import conectar, inicializar_banco
@@ -41,6 +42,8 @@ inicializar_banco()
 @app.route("/")
 def inicio():
     if "usuario_id" in session:
+        if session.get("usuario_perfil") == "admin":
+            return redirect(url_for("usuarios"))
         if session.get("usuario_perfil") == "secretario":
             return redirect(url_for("dashboard"))
         return redirect(url_for("produtores"))
@@ -76,8 +79,10 @@ def login():
             session["usuario_perfil"] = usuario["perfil"]
 
             # Direciona cada perfil para a sua tela principal
-            if usuario["perfil"] == "secretario":
-                return redirect(url_for("dashboard"))
+            if session.get("usuario_perfil") == "admin":
+               return redirect(url_for("usuarios"))
+            if session.get("usuario_perfil") == "secretario":
+               return redirect(url_for("dashboard"))
             return redirect(url_for("produtores"))
         else:
             erro = "Usuário ou senha inválidos."
@@ -385,6 +390,57 @@ def sync_visitas():
     # Devolve ao JavaScript quais visitas foram confirmadas com sucesso
     return jsonify({"resultados": resultados})
 
+# =============================================================================
+# ROTA DE GESTÃO DE USUÁRIOS: /usuarios
+# Acesso restrito ao perfil 'admin'.
+# GET  -> lista usuários cadastrados
+# POST -> cadastra um novo usuário com senha protegida por hash
+# =============================================================================
+@app.route("/usuarios", methods=["GET", "POST"])
+def usuarios():
+    if "usuario_id" not in session:
+        return redirect(url_for("login"))
+
+    # Trava de permissão: técnico e secretário são redirecionados para fora desta tela
+    if session.get("usuario_perfil") != "admin":
+        if session.get("usuario_perfil") == "secretario":
+            return redirect(url_for("dashboard"))
+        return redirect(url_for("produtores"))
+
+    mensagem = None
+    erro = None
+    conn = conectar()
+
+    if request.method == "POST":
+        nome = request.form["nome"].strip()
+        login_novo = request.form["login"].strip().lower()
+        senha_nova = request.form["senha"]
+        perfil_novo = request.form["perfil"]
+
+        if not nome or not login_novo or len(senha_nova) < 6:
+            erro = "Preencha nome, login e uma senha com pelo menos 6 caracteres."
+        elif perfil_novo not in ("tecnico", "secretario", "admin"):
+            erro = "Perfil inválido."
+        else:
+            try:
+                conn.execute("""
+                    INSERT INTO usuarios (nome, login, senha_hash, perfil)
+                    VALUES (?, ?, ?, ?)
+                """, (nome, login_novo, generate_password_hash(senha_nova), perfil_novo))
+                conn.commit()
+                mensagem = f"Usuário '{login_novo}' cadastrado com sucesso!"
+            except sqlite3.IntegrityError:
+                erro = f"O login '{login_novo}' já existe. Escolha outro."
+
+    # Nunca buscamos nem enviamos a coluna senha_hash para o HTML
+    lista = conn.execute("""
+        SELECT id, nome, login, perfil
+        FROM usuarios
+        ORDER BY id DESC
+    """).fetchall()
+    conn.close()
+
+    return render_template("usuarios.html", lista=lista, mensagem=mensagem, erro=erro)
 
 # =============================================================================
 # ROTA DE LOGOUT: /logout
